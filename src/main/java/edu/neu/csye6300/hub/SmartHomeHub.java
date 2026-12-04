@@ -5,11 +5,13 @@ import edu.neu.csye6300.device.SmartDevice;
 import edu.neu.csye6300.user.User;
 import java.sql.*;
 import java.util.*;
+import edu.neu.csye6300.observer.MotionSensor;
 
 public class SmartHomeHub {
     private static SmartHomeHub instance;
     private final Map<String, SmartDevice> devices = new LinkedHashMap<>();
     private final Map<String, User> users = new LinkedHashMap<>();
+    private final Map<String, MotionSensor> sensors = new LinkedHashMap<>();
     private final DatabaseManager db;
 
     private SmartHomeHub() {
@@ -39,6 +41,13 @@ public class SmartHomeHub {
     public User getUser(String id)           { return users.get(id); }
     public Collection<SmartDevice> getAllDevices() { return devices.values(); }
     public Collection<User> getAllUsers()          { return users.values(); }
+
+    public void addSensor(MotionSensor sensor) {
+        sensors.put(sensor.getId(), sensor);
+        System.out.println("[Hub] Registered sensor: " + sensor.getId() + " @ " + sensor.getLocation());
+    }
+    public MotionSensor getSensor(String id)        { return sensors.get(id); }
+    public Collection<MotionSensor> getAllSensors() { return sensors.values(); }
 
     public void printStatus() {
         System.out.println("\n========== SmartHomeHub Status ==========");
