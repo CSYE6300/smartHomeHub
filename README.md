@@ -1,6 +1,6 @@
 # SmartHomeHub
 
-Smart Home Automation System — CSYE 6300 Group 9, Northeastern University.
+Smart Home Automation System, CSYE 6300 Group 9, Northeastern University.
 
 REST API backend for managing smart devices (lights, thermostats, locks), users, motion sensors, and role-based device commands. Uses five design patterns: Singleton, Factory, State, Observer, Command.
 
@@ -19,7 +19,7 @@ REST API backend for managing smart devices (lights, thermostats, locks), users,
 Create `.env` in the project root with the shared database credentials (do not commit this file):
 
 ```
-DB_URL=jdbc:postgresql://db.ywajoutowkjuguhxiaht.supabase.co:5432/postgres?sslmode=require
+DB_URL=jdbc:postgresql://<host>:5432/postgres?sslmode=require
 DB_USER=postgres
 DB_PASSWORD=<ask team lead>
 ```
@@ -35,7 +35,7 @@ mvn spring-boot:run
 
 Server starts on `http://localhost:8080`.
 
-Database schema is created automatically on startup — no manual SQL required.
+Database schema is created automatically on startup; no manual SQL required.
 
 ---
 
@@ -52,40 +52,40 @@ mvn test
 ### Devices
 | Method | Endpoint | Body |
 |--------|----------|------|
-| GET | `/api/devices` | — |
+| GET | `/api/devices` | (none) |
 | POST | `/api/devices` | `{"type":"LIGHT|THERMOSTAT|LOCK","id":"...","name":"..."}` |
-| GET | `/api/devices/{id}` | — |
-| PUT | `/api/devices/{id}/turnOn` | — |
-| PUT | `/api/devices/{id}/turnOff` | — |
-| PUT | `/api/devices/{id}/lock` | — |
-| PUT | `/api/devices/{id}/unlock` | — |
-| PUT | `/api/devices/{id}/heat` | — |
-| PUT | `/api/devices/{id}/cool` | — |
-| PUT | `/api/devices/{id}/idle` | — |
-| PUT | `/api/devices/{id}/triggerAlarm` | — |
-| PUT | `/api/devices/{id}/clearAlarm` | — |
+| GET | `/api/devices/{id}` | (none) |
+| PUT | `/api/devices/{id}/turnOn` | (none) |
+| PUT | `/api/devices/{id}/turnOff` | (none) |
+| PUT | `/api/devices/{id}/lock` | (none) |
+| PUT | `/api/devices/{id}/unlock` | (none) |
+| PUT | `/api/devices/{id}/heat` | (none) |
+| PUT | `/api/devices/{id}/cool` | (none) |
+| PUT | `/api/devices/{id}/idle` | (none) |
+| PUT | `/api/devices/{id}/triggerAlarm` | (none) |
+| PUT | `/api/devices/{id}/clearAlarm` | (none) |
 
 ### Users
 | Method | Endpoint | Body |
 |--------|----------|------|
-| GET | `/api/users` | — |
+| GET | `/api/users` | (none) |
 | POST | `/api/users` | `{"name":"...","role":"ADMIN|GUEST"}` |
-| GET | `/api/users/{id}` | — |
+| GET | `/api/users/{id}` | (none) |
 
 ### Sensors (Observer Pattern)
 | Method | Endpoint | Body |
 |--------|----------|------|
-| GET | `/api/sensors` | — |
+| GET | `/api/sensors` | (none) |
 | POST | `/api/sensors` | `{"id":"...","location":"..."}` |
 | POST | `/api/sensors/{id}/subscribe` | `{"type":"LIGHT|SECURITY","deviceId":"..."}` |
-| POST | `/api/sensors/{id}/trigger` | — |
+| POST | `/api/sensors/{id}/trigger` | (none) |
 
-### Commands (Command Pattern — ADMIN only)
+### Commands (Command Pattern, ADMIN only)
 | Method | Endpoint | Body |
 |--------|----------|------|
 | POST | `/api/commands/execute` | `{"userId":"...","deviceId":"...","action":"turnOn|turnOff|lock|unlock"}` |
 | POST | `/api/commands/undo` | `{"userId":"..."}` |
-| GET | `/api/commands/history` | — |
+| GET | `/api/commands/history` | (none) |
 
 ---
 
@@ -100,9 +100,9 @@ src/main/java/edu/neu/csye6300/
 │   ├── ObserverController.java
 │   └── CommandController.java
 ├── hub/
-│   └── SmartHomeHub.java           # Singleton — central registry
+│   └── SmartHomeHub.java           # Singleton, central registry
 ├── db/
-│   └── DatabaseManager.java        # Singleton — Supabase JDBC connection
+│   └── DatabaseManager.java        # Singleton, Supabase JDBC connection
 ├── device/
 │   ├── SmartDevice.java            # Interface
 │   ├── SmartLight.java
@@ -137,7 +137,7 @@ src/main/java/edu/neu/csye6300/
 
 | Member | Part |
 |--------|------|
-| Siddharth Yogesh Nashikkar | Part 1: User Registration, project setup, CI/CD |
-| Aryaa Prashant Hanamar | Part 2: Device State Control |
-| Vikas Meneni | Part 3: Motion Sensor / Observer |
-| Sai Shravan Neelamsetty | Part 4: Role-Based Commands |
+| Siddharth Yogesh Nashikkar | User Registration, project setup, CI/CD |
+| Aryaa Prashant Hanamar | Device State Control |
+| Vikas Meneni | Motion Sensor / Observer |
+| Sai Shravan Neelamsetty | Role-Based Commands |
