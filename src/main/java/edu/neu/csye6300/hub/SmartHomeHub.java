@@ -3,6 +3,7 @@ package edu.neu.csye6300.hub;
 import edu.neu.csye6300.db.DatabaseManager;
 import edu.neu.csye6300.device.SmartDevice;
 import edu.neu.csye6300.user.User;
+import edu.neu.csye6300.command.CommandInvoker;
 import java.sql.*;
 import java.util.*;
 import edu.neu.csye6300.observer.MotionSensor;
@@ -12,6 +13,7 @@ public class SmartHomeHub {
     private final Map<String, SmartDevice> devices = new LinkedHashMap<>();
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<String, MotionSensor> sensors = new LinkedHashMap<>();
+    private final CommandInvoker commandInvoker = new CommandInvoker();
     private final DatabaseManager db;
 
     private SmartHomeHub() {
@@ -41,6 +43,7 @@ public class SmartHomeHub {
     public User getUser(String id)           { return users.get(id); }
     public Collection<SmartDevice> getAllDevices() { return devices.values(); }
     public Collection<User> getAllUsers()          { return users.values(); }
+    public CommandInvoker getCommandInvoker() { return commandInvoker; }
 
     public void addSensor(MotionSensor sensor) {
         sensors.put(sensor.getId(), sensor);
