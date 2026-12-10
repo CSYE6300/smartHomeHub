@@ -1,5 +1,6 @@
 package edu.neu.csye6300.hub;
 
+import edu.neu.csye6300.composite.DeviceGroup;
 import edu.neu.csye6300.db.DatabaseManager;
 import edu.neu.csye6300.device.SmartDevice;
 import edu.neu.csye6300.user.User;
@@ -13,6 +14,7 @@ public class SmartHomeHub {
     private final Map<String, SmartDevice> devices = new LinkedHashMap<>();
     private final Map<String, User> users = new LinkedHashMap<>();
     private final Map<String, MotionSensor> sensors = new LinkedHashMap<>();
+    private final Map<String, DeviceGroup> groups = new LinkedHashMap<>();
     private final CommandInvoker commandInvoker = new CommandInvoker();
     private final DatabaseManager db;
 
@@ -51,6 +53,13 @@ public class SmartHomeHub {
     }
     public MotionSensor getSensor(String id)        { return sensors.get(id); }
     public Collection<MotionSensor> getAllSensors() { return sensors.values(); }
+
+    public void addGroup(DeviceGroup group) {
+        groups.put(group.getId(), group);
+        System.out.println("[Hub] Registered group: " + group.getName());
+    }
+    public DeviceGroup getGroup(String id)        { return groups.get(id); }
+    public Collection<DeviceGroup> getAllGroups() { return groups.values(); }
 
     public void printStatus() {
         System.out.println("\n========== SmartHomeHub Status ==========");
