@@ -1,6 +1,10 @@
 package edu.neu.csye6300.command;
 
+import edu.neu.csye6300.db.DatabaseManager;
 import edu.neu.csye6300.user.User;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
@@ -16,6 +20,20 @@ public class CommandInvoker {
         System.out.println("[CommandInvoker] " + user.getName() + " executes: " + command.getDescription());
         command.execute();
         history.push(command);
+        persistCommand(user.getId(), command.getDescription());
+    }
+
+    private void persistCommand(String userId, String action) {
+        Connection conn = DatabaseManager.getInstance().getConnection();
+        if (conn == null) return;
+        String sql = "INSERT INTO command_history (user_id, action) VALUES (?, ?)";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, userId);
+            ps.setString(2, action);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            System.err.println("[DB] persist command failed: " + e.getMessage());
+        }
     }
 
     public void undoLast(User user) {
