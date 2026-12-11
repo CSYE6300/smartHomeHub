@@ -28,6 +28,7 @@ public class DecoratorController {
         }
         EnergyMonitorDecorator dec = new EnergyMonitorDecorator(device);
         energyDecorators.put(deviceId, dec);
+        hub.addDevice(dec);
         return ResponseEntity.ok(Map.of("deviceId", deviceId, "decorator", "EnergyMonitor", "applied", true));
     }
 
@@ -62,6 +63,7 @@ public class DecoratorController {
         }
         BrightnessDecorator dec = new BrightnessDecorator(device);
         brightnessDecorators.put(deviceId, dec);
+        hub.addDevice(dec);
         return ResponseEntity.ok(Map.of("deviceId", deviceId, "decorator", "Brightness", "applied", true));
     }
 

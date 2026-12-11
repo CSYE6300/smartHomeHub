@@ -10,6 +10,9 @@ public class EnergyMonitorDecorator extends DeviceDecorator {
 
     public EnergyMonitorDecorator(SmartDevice wrapped) {
         super(wrapped);
+        if ("ON".equals(wrapped.getState())) {
+            onSinceMs = System.currentTimeMillis();
+        }
     }
 
     @Override

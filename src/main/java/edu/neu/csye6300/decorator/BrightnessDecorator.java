@@ -14,7 +14,7 @@ public class BrightnessDecorator extends DeviceDecorator {
     }
 
     public int getBrightness() {
-        return "ON".equals(wrapped.getState()) ? brightness : 0;
+        return "ON".equals(getState()) ? brightness : 0;
     }
 
     public void setBrightness(int level) {
@@ -22,10 +22,10 @@ public class BrightnessDecorator extends DeviceDecorator {
             throw new IllegalArgumentException("Brightness must be 0-100");
         }
         this.brightness = level;
-        if (level == 0) {
-            wrapped.setState("OFF");
-        } else if ("OFF".equals(wrapped.getState())) {
-            wrapped.setState("ON");
+        if (level == 0 && "ON".equals(getState())) {
+            getCurrentState().turnOff(this);
+        } else if (level > 0 && "OFF".equals(getState())) {
+            getCurrentState().turnOn(this);
         }
     }
 }
