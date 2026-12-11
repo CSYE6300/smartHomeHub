@@ -1,10 +1,14 @@
 import { useState } from 'react'
 import Devices from './components/Devices'
 import Groups from './components/Groups'
+import Scenes from './components/Scenes'
+import History from './components/History'
 
 const TABS = [
   { key: 'devices', label: 'Devices', el: <Devices /> },
   { key: 'groups',  label: 'Groups',  el: <Groups /> },
+  { key: 'scenes',  label: 'Scenes',  el: <Scenes /> },
+  { key: 'history', label: 'History', el: <History /> },
 ]
 
 export default function App() {
