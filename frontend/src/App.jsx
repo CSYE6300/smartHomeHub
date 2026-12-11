@@ -5,6 +5,8 @@ import Scenes from './components/Scenes'
 import History from './components/History'
 import Users from './components/Users'
 import Decorators from './components/Decorators'
+import Sensors from './components/Sensors'
+import Automation from './components/Automation'
 
 const TABS = [
   { key: 'devices', label: 'Devices', el: <Devices /> },
@@ -13,6 +15,8 @@ const TABS = [
   { key: 'history', label: 'History', el: <History /> },
   { key: 'users',      label: 'Users',      el: <Users /> },
   { key: 'decorators', label: 'Decorators', el: <Decorators /> },
+  { key: 'sensors',    label: 'Sensors',    el: <Sensors /> },
+  { key: 'automation', label: 'Automation', el: <Automation /> },
 ]
 
 export default function App() {
