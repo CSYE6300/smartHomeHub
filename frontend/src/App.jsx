@@ -1,0 +1,37 @@
+import { useState } from 'react'
+import Devices from './components/Devices'
+import Groups from './components/Groups'
+
+const TABS = [
+  { key: 'devices', label: 'Devices', el: <Devices /> },
+  { key: 'groups',  label: 'Groups',  el: <Groups /> },
+]
+
+export default function App() {
+  const [tab, setTab] = useState(TABS[0]?.key)
+
+  return (
+    <div className="min-vh-100 bg-light">
+      <nav className="navbar navbar-dark bg-dark px-4">
+        <span className="navbar-brand fw-bold">SmartHomeHub</span>
+        <span className="text-secondary small">Group 9 &middot; CSYE6300</span>
+      </nav>
+
+      <div className="container-fluid py-4">
+        <ul className="nav nav-tabs mb-4">
+          {TABS.map(t => (
+            <li className="nav-item" key={t.key}>
+              <button className={`nav-link ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}>
+                {t.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="bg-white rounded shadow-sm p-4">
+          {TABS.find(t => t.key === tab)?.el ?? <p className="text-muted mb-0">No tabs yet.</p>}
+        </div>
+      </div>
+    </div>
+  )
+}

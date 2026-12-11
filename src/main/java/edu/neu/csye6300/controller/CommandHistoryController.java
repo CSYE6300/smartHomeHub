@@ -14,7 +14,7 @@ import java.util.Map;
 @RequestMapping("/api/commands")
 public class CommandHistoryController {
 
-    @GetMapping("/history")
+    @GetMapping("/db-history")
     public ResponseEntity<?> getHistory(
             @RequestParam(required = false) String userId,
             @RequestParam(defaultValue = "50") int limit) {

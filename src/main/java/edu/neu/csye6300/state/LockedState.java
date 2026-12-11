@@ -10,5 +10,12 @@ public class LockedState extends AbstractDeviceState {
         System.out.println("[State] " + device.getName() + " → UNLOCKED");
     }
 
+    @Override
+    public void triggerAlarm(SmartDevice device) {
+        device.setState("ALARM");
+        device.setCurrentState(new AlarmState());
+        System.out.println("[State] " + device.getName() + " → ALARM ⚠");
+    }
+
     @Override public String getStateName() { return "LOCKED"; }
 }
