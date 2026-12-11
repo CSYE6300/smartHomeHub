@@ -1,6 +1,10 @@
 import { useState } from 'react'
+import Devices from './components/Devices'
+import Groups from './components/Groups'
 
 const TABS = [
+  { key: 'devices', label: 'Devices', el: <Devices /> },
+  { key: 'groups',  label: 'Groups',  el: <Groups /> },
 ]
 
 export default function App() {
