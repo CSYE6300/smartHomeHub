@@ -7,7 +7,6 @@ import edu.neu.csye6300.user.User;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -66,10 +65,5 @@ public class CommandController {
 
         hub.getCommandInvoker().undoLast(user);
         return ResponseEntity.ok(Map.of("user", user.getName(), "undoRequested", true));
-    }
-
-    @GetMapping("/history")
-    public List<String> history() {
-        return hub.getCommandInvoker().getHistory();
     }
 }
