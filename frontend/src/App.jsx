@@ -3,12 +3,16 @@ import Devices from './components/Devices'
 import Groups from './components/Groups'
 import Scenes from './components/Scenes'
 import History from './components/History'
+import Users from './components/Users'
+import Decorators from './components/Decorators'
 
 const TABS = [
   { key: 'devices', label: 'Devices', el: <Devices /> },
   { key: 'groups',  label: 'Groups',  el: <Groups /> },
   { key: 'scenes',  label: 'Scenes',  el: <Scenes /> },
   { key: 'history', label: 'History', el: <History /> },
+  { key: 'users',      label: 'Users',      el: <Users /> },
+  { key: 'decorators', label: 'Decorators', el: <Decorators /> },
 ]
 
 export default function App() {
