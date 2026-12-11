@@ -68,7 +68,7 @@ public class CommandController {
         return ResponseEntity.ok(Map.of("user", user.getName(), "undoRequested", true));
     }
 
-    @GetMapping("/history")
+    @GetMapping("/invoker-history")
     public List<String> history() {
         return hub.getCommandInvoker().getHistory();
     }
