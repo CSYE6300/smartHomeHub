@@ -41,4 +41,25 @@ public class DeviceGroup implements DeviceComponent {
         System.out.println("[DeviceGroup] Turning OFF all devices in group: " + name);
         children.forEach(DeviceComponent::turnOff);
     }
+
+    @Override
+    public void lock() {
+        System.out.println("[DeviceGroup] Locking all devices in group: " + name);
+        children.forEach(DeviceComponent::lock);
+    }
+
+    @Override
+    public void unlock() {
+        System.out.println("[DeviceGroup] Unlocking all devices in group: " + name);
+        children.forEach(DeviceComponent::unlock);
+    }
+
+    // True if the component (same kind, same id) is anywhere inside this group, at any depth.
+    public boolean contains(DeviceComponent component) {
+        for (DeviceComponent child : children) {
+            if (child.getClass() == component.getClass() && child.getId().equals(component.getId())) return true;
+            if (child instanceof DeviceGroup g && g.contains(component)) return true;
+        }
+        return false;
+    }
 }

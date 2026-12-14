@@ -21,7 +21,8 @@ public class BrightnessDecorator extends DeviceDecorator {
         if (level < 0 || level > 100) {
             throw new IllegalArgumentException("Brightness must be 0-100");
         }
-        this.brightness = level;
+        // 0 just turns the light off; the last real level is kept for when it comes back on
+        if (level > 0) this.brightness = level;
         if (level == 0 && "ON".equals(getState())) {
             getCurrentState().turnOff(this);
         } else if (level > 0 && "OFF".equals(getState())) {

@@ -2,6 +2,7 @@ package edu.neu.csye6300.controller;
 
 import edu.neu.csye6300.decorator.BrightnessDecorator;
 import edu.neu.csye6300.decorator.EnergyMonitorDecorator;
+import edu.neu.csye6300.decorator.VoiceControlDecorator;
 import edu.neu.csye6300.device.SmartDevice;
 import edu.neu.csye6300.hub.SmartHomeHub;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ public class DecoratorController {
     private final SmartHomeHub hub = SmartHomeHub.getInstance();
     private final Map<String, EnergyMonitorDecorator> energyDecorators = new ConcurrentHashMap<>();
     private final Map<String, BrightnessDecorator> brightnessDecorators = new ConcurrentHashMap<>();
+    private final Map<String, VoiceControlDecorator> voiceDecorators = new ConcurrentHashMap<>();
 
     @PostMapping("/energy/{deviceId}")
     public ResponseEntity<?> wrapEnergy(@PathVariable String deviceId) {
@@ -86,5 +88,47 @@ public class DecoratorController {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }
         return ResponseEntity.ok(Map.of("deviceId", deviceId, "brightness", dec.getBrightness(), "state", dec.getState()));
+    }
+
+    @PostMapping("/voice/{deviceId}")
+    public ResponseEntity<?> wrapVoice(@PathVariable String deviceId) {
+        SmartDevice device = hub.getDevice(deviceId);
+        if (device == null) return ResponseEntity.notFound().build();
+        if (voiceDecorators.containsKey(deviceId)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "already wrapped with VoiceControl"));
+        }
+        VoiceControlDecorator dec = new VoiceControlDecorator(device);
+        voiceDecorators.put(deviceId, dec);
+        hub.addDevice(dec);
+        return ResponseEntity.ok(Map.of("deviceId", deviceId, "decorator", "VoiceControl", "applied", true));
+    }
+
+    @GetMapping("/voice/{deviceId}")
+    public ResponseEntity<?> getVoice(@PathVariable String deviceId) {
+        VoiceControlDecorator dec = voiceDecorators.get(deviceId);
+        if (dec == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(Map.of("deviceId", deviceId, "decorator", "VoiceControl", "state", dec.getState()));
+    }
+
+    // POST /api/decorators/voice/{deviceId}/command  body: {"phrase":"turn on the light"}
+    @PostMapping("/voice/{deviceId}/command")
+    public ResponseEntity<?> voiceCommand(@PathVariable String deviceId, @RequestBody Map<String, String> body) {
+        VoiceControlDecorator dec = voiceDecorators.get(deviceId);
+        if (dec == null) return ResponseEntity.notFound().build();
+        String phrase = body.get("phrase");
+        if (phrase == null) return ResponseEntity.badRequest().body(Map.of("error", "missing 'phrase' field"));
+
+        String before = dec.getState();
+        String action = dec.handle(phrase);
+        if (action == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "not understood: " + phrase));
+        }
+        return ResponseEntity.ok(Map.of(
+            "deviceId",    deviceId,
+            "phrase",      phrase,
+            "action",      action,
+            "stateBefore", before,
+            "stateAfter",  dec.getState()
+        ));
     }
 }

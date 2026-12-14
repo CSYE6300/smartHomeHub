@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 
 const SCENES = [
@@ -9,21 +9,46 @@ const SCENES = [
 ]
 
 export default function Scenes() {
+  const [users, setUsers] = useState([])
+  const [userId, setUserId] = useState('')
   const [msg, setMsg] = useState(null)
 
-  const trigger = async (key, label) => {
-    const before = Object.fromEntries((await api.getDevices()).map(d => [d.id, d.state]))
-    await api.triggerScene(key)
+  useEffect(() => { api.getUsers().then(setUsers) }, [])
+
+  const changesSince = async (before) => {
     const after = await api.getDevices()
     const changes = after.filter(d => before[d.id] !== d.state).map(d => `${d.name}: ${before[d.id]} → ${d.state}`)
-    setMsg(`${label}: ` + (changes.length ? changes.join(', ') : 'nothing to change'))
+    return changes.length ? changes.join(', ') : 'nothing changed'
+  }
+
+  const trigger = async (key, label) => {
+    if (!userId) return setMsg({ type: 'warning', text: 'Pick a user first.' })
+    const before = Object.fromEntries((await api.getDevices()).map(d => [d.id, d.state]))
+    const res = await api.triggerScene(key, userId)
+    if (res.error) return setMsg({ type: 'danger', text: res.error })
+    setMsg({ type: 'info', text: `${label}: ` + await changesSince(before) })
+  }
+
+  const undo = async () => {
+    if (!userId) return setMsg({ type: 'warning', text: 'Pick a user first.' })
+    const before = Object.fromEntries((await api.getDevices()).map(d => [d.id, d.state]))
+    const res = await api.undoCommand({ userId })
+    if (res.error) return setMsg({ type: 'danger', text: res.error })
+    setMsg({ type: 'info', text: `Undo ${res.undone}: ` + await changesSince(before) })
   }
 
   return (
     <div>
       <h5 className="mb-3">Scenes</h5>
-      <p className="text-muted small">One click runs a whole sequence of device actions through a single facade call.</p>
-      {msg && <div className="alert alert-info py-1 small mb-3">{msg}</div>}
+      <p className="text-muted small">One click runs a whole sequence of device actions through a single facade call. Each scene runs as one command, so one undo reverts the whole scene.</p>
+      <div className="d-flex gap-2 mb-3">
+        <select className="form-select form-select-sm w-auto" value={userId} onChange={e => setUserId(e.target.value)}>
+          <option value="">Run as user...</option>
+          {users.map(u => <option key={u.id} value={u.id}>{u.name} ({u.role})</option>)}
+        </select>
+        <button className="btn btn-sm btn-outline-secondary" onClick={undo}>Undo Last</button>
+      </div>
+      {msg && <div className={`alert alert-${msg.type} py-1 small mb-3`}>{msg.text}</div>}
       <div className="row g-3">
         {SCENES.map(s => (
           <div className="col-sm-6 col-md-3" key={s.key}>

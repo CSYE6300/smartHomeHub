@@ -24,9 +24,12 @@ export default function Sensors() {
   }
 
   const subscribe = async () => {
-    if (!sub.sensorId || !sub.deviceId) return
+    const automation = sub.type === 'AUTOMATION'
+    if (!sub.sensorId || (!automation && !sub.deviceId)) return
     const res = await api.subscribeSensor(sub.sensorId, { type: sub.type, deviceId: sub.deviceId })
-    setMsg(res.error ? { type: 'danger', text: res.error } : { type: 'success', text: `${res.observer} observer on ${res.deviceName} now watches ${res.sensorId}` })
+    if (res.error) setMsg({ type: 'danger', text: res.error })
+    else if (automation) setMsg({ type: 'success', text: `Automation engine now watches ${res.sensorId}. Motion runs the active rule.` })
+    else setMsg({ type: 'success', text: `${res.observer} observer on ${res.deviceName} now watches ${res.sensorId}` })
   }
 
   const trigger = async (id) => {
@@ -68,14 +71,17 @@ export default function Sensors() {
           <select className="form-select form-select-sm" value={sub.type} onChange={e => setSub({ ...sub, type: e.target.value, deviceId: '' })}>
             <option value="LIGHT">LIGHT (turn on light)</option>
             <option value="SECURITY">SECURITY (trigger lock alarm)</option>
+            <option value="AUTOMATION">AUTOMATION (run active rule)</option>
           </select>
         </div>
-        <div className="col-auto">
-          <select className="form-select form-select-sm" value={sub.deviceId} onChange={e => setSub({ ...sub, deviceId: e.target.value })}>
-            <option value="">Device...</option>
-            {watchable.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-          </select>
-        </div>
+        {sub.type !== 'AUTOMATION' && (
+          <div className="col-auto">
+            <select className="form-select form-select-sm" value={sub.deviceId} onChange={e => setSub({ ...sub, deviceId: e.target.value })}>
+              <option value="">Device...</option>
+              {watchable.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </div>
+        )}
         <div className="col-auto">
           <button className="btn btn-sm btn-secondary" onClick={subscribe}>Subscribe</button>
         </div>

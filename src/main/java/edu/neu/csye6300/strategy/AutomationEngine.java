@@ -1,11 +1,13 @@
 package edu.neu.csye6300.strategy;
 
 import edu.neu.csye6300.hub.SmartHomeHub;
+import edu.neu.csye6300.observer.DeviceObserver;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public class AutomationEngine {
+// Also a motion observer: when a subscribed sensor fires, the active rule runs.
+public class AutomationEngine implements DeviceObserver {
 
     private final Map<String, AutomationRule> rules = new LinkedHashMap<>();
     private AutomationRule activeRule;
@@ -35,6 +37,12 @@ public class AutomationEngine {
         }
         System.out.println("[AutomationEngine] Executing rule: " + activeRule.getName());
         activeRule.apply(hub);
+    }
+
+    @Override
+    public void onMotionDetected(String sensorId, String location) {
+        System.out.println("[AutomationEngine] Motion at " + location + " → running active rule");
+        execute(SmartHomeHub.getInstance());
     }
 
     public AutomationRule getActiveRule() { return activeRule; }

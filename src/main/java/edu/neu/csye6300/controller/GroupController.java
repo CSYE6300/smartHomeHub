@@ -19,13 +19,7 @@ public class GroupController {
 
     @GetMapping
     public List<Map<String, Object>> listGroups() {
-        return hub.getAllGroups().stream().map(g -> Map.of(
-            "id",      g.getId(),
-            "name",    g.getName(),
-            "devices", g.getChildren().stream()
-                        .map(c -> Map.of("id", c.getId(), "name", c.getName()))
-                        .toList()
-        )).toList();
+        return hub.getAllGroups().stream().map(this::groupJson).toList();
     }
 
     @PostMapping
@@ -47,50 +41,87 @@ public class GroupController {
     public ResponseEntity<?> getGroup(@PathVariable String id) {
         DeviceGroup group = hub.getGroup(id);
         if (group == null) return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(Map.of(
-            "id",      group.getId(),
-            "name",    group.getName(),
-            "devices", group.getChildren().stream()
-                        .map(c -> Map.of("id", c.getId(), "name", c.getName()))
-                        .toList()
-        ));
+        return ResponseEntity.ok(groupJson(group));
     }
 
+    // POST /api/groups/{id}/add  body: {"deviceId":"..."} or {"groupId":"..."} to nest a group
     @PostMapping("/{id}/add")
-    public ResponseEntity<?> addDevice(@PathVariable String id, @RequestBody Map<String, String> body) {
+    public ResponseEntity<?> add(@PathVariable String id, @RequestBody Map<String, String> body) {
         DeviceGroup group = hub.getGroup(id);
         if (group == null) return ResponseEntity.notFound().build();
 
-        String deviceId = body.get("deviceId");
-        SmartDevice device = hub.getDevice(deviceId);
-        if (device == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "device not found: " + deviceId));
+        DeviceComponent child;
+        if (body.get("groupId") != null) {
+            DeviceGroup sub = hub.getGroup(body.get("groupId"));
+            if (sub == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "group not found: " + body.get("groupId")));
+            }
+            if (sub == group || sub.contains(group)) {
+                return ResponseEntity.badRequest().body(Map.of("error", "cannot put a group inside itself"));
+            }
+            child = sub;
+        } else {
+            SmartDevice device = hub.getDevice(body.get("deviceId"));
+            if (device == null) {
+                return ResponseEntity.badRequest().body(Map.of("error", "device not found: " + body.get("deviceId")));
+            }
+            child = new DeviceLeaf(device);
         }
 
-        group.add(new DeviceLeaf(device));
+        if (group.contains(child)) {
+            return ResponseEntity.badRequest().body(Map.of("error", child.getName() + " is already in " + group.getName()));
+        }
+
+        group.add(child);
         return ResponseEntity.ok(Map.of(
-            "groupId",    id,
-            "groupName",  group.getName(),
-            "addedDevice", device.getName(),
-            "totalDevices", group.getChildren().size()
+            "groupId",      id,
+            "groupName",    group.getName(),
+            "added",        child.getName(),
+            "totalChildren", group.getChildren().size()
         ));
     }
 
     @PutMapping("/{id}/turnOn")
     public ResponseEntity<?> turnOn(@PathVariable String id) {
-        DeviceGroup group = hub.getGroup(id);
-        if (group == null) return ResponseEntity.notFound().build();
-        group.turnOn();
-        return ResponseEntity.ok(Map.of("group", group.getName(), "action", "turnOn",
-            "devices", group.getChildren().stream().map(DeviceComponent::getName).toList()));
+        return apply(id, "turnOn");
     }
 
     @PutMapping("/{id}/turnOff")
     public ResponseEntity<?> turnOff(@PathVariable String id) {
+        return apply(id, "turnOff");
+    }
+
+    @PutMapping("/{id}/lock")
+    public ResponseEntity<?> lock(@PathVariable String id) {
+        return apply(id, "lock");
+    }
+
+    @PutMapping("/{id}/unlock")
+    public ResponseEntity<?> unlock(@PathVariable String id) {
+        return apply(id, "unlock");
+    }
+
+    private ResponseEntity<?> apply(String id, String action) {
         DeviceGroup group = hub.getGroup(id);
         if (group == null) return ResponseEntity.notFound().build();
-        group.turnOff();
-        return ResponseEntity.ok(Map.of("group", group.getName(), "action", "turnOff",
+        switch (action) {
+            case "turnOn"  -> group.turnOn();
+            case "turnOff" -> group.turnOff();
+            case "lock"    -> group.lock();
+            case "unlock"  -> group.unlock();
+        }
+        return ResponseEntity.ok(Map.of("group", group.getName(), "action", action,
             "devices", group.getChildren().stream().map(DeviceComponent::getName).toList()));
+    }
+
+    private Map<String, Object> groupJson(DeviceGroup g) {
+        return Map.of(
+            "id",      g.getId(),
+            "name",    g.getName(),
+            "devices", g.getChildren().stream()
+                        .map(c -> Map.of("id", c.getId(), "name", c.getName(),
+                                         "type", c instanceof DeviceGroup ? "GROUP" : "DEVICE"))
+                        .toList()
+        );
     }
 }

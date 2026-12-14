@@ -13,12 +13,12 @@ A Spring Boot REST API with a React dashboard for managing smart devices (lights
 | Singleton | `SmartHomeHub`, `DatabaseManager` | One central hub for every device, user, sensor and group, and one database connection |
 | Factory | `DeviceFactory`, `UserFactory` | Creates the right device (light, thermostat, lock) or user (admin, guest) from a type name |
 | State | `DeviceState`, `AbstractDeviceState` and 8 state classes | A device's current state decides which actions are allowed; invalid actions are refused without an error |
-| Observer | `MotionSensor`, `DeviceObserver`, `LightAutomationObserver`, `SecurityAutomationObserver` | A motion sensor notifies its observers: lights turn on, locks raise the alarm |
-| Command | `Command`, `TurnOnCommand`, `TurnOffCommand`, `LockCommand`, `UnlockCommand`, `CommandInvoker` | Device actions as undoable commands; only ADMIN users may run them; every command is saved to the database |
-| Composite | `DeviceComponent`, `DeviceGroup`, `DeviceLeaf` | A group of devices is switched on or off with one call |
-| Facade | `SmartHomeFacade` | One call runs a whole scene: leave home, arrive home, night mode, movie mode |
+| Observer | `MotionSensor`, `DeviceObserver`, `LightAutomationObserver`, `SecurityAutomationObserver`, `AutomationEngine` | A motion sensor notifies its observers: lights turn on, locks raise the alarm, or the automation engine runs the active rule |
+| Command | `Command`, `TurnOnCommand`, `TurnOffCommand`, `LockCommand`, `UnlockCommand`, `SceneCommand`, `CommandInvoker` | Device actions as commands with undo and redo; a whole scene is one command; only ADMIN users may run them; every command is saved to the database |
+| Composite | `DeviceComponent`, `DeviceGroup`, `DeviceLeaf` | Groups hold devices or other groups (rooms inside floors); one call switches, locks or unlocks everything inside |
+| Facade | `SmartHomeFacade` | One call runs a whole scene: leave home, arrive home, night mode, movie mode; one undo reverts it |
 | Strategy | `AutomationRule`, `MotionLightRule`, `SecurityLockdownRule`, `EnergySavingRule`, `AutomationEngine` | Automation rules that can be swapped while the app runs |
-| Decorator | `DeviceDecorator`, `EnergyMonitorDecorator`, `BrightnessDecorator` | Adds energy monitoring or brightness control to a device without changing its class |
+| Decorator | `DeviceDecorator`, `EnergyMonitorDecorator`, `BrightnessDecorator`, `VoiceControlDecorator` | Adds energy monitoring, brightness control or voice control to a device without changing its class; groups and sensors use the decorated device |
 
 ---
 
@@ -75,6 +75,8 @@ The database tables are created automatically on startup; no manual SQL is requi
 mvn test
 ```
 
+There is one JUnit test class per pattern (`SingletonTest`, `FactoryTest`, `StateTest`, `ObserverTest`, `CommandTest`, `CompositeTest`, `FacadeTest`, `StrategyTest`, `DecoratorTest`), a `ControllerTest` for input checks, and `SmartHomeApplicationTest`, which starts the whole Spring context so startup errors fail the build. Tests run from `target/`, so they never read `.env` and never write to the database.
+
 GitHub Actions runs `mvn compile` and `mvn test` on every push to `main` and on every pull request into `main`.
 
 ---
@@ -83,13 +85,13 @@ GitHub Actions runs `mvn compile` and `mvn test` on every push to `main` and on 
 
 | Tab | Pattern | What you can do |
 |-----|---------|-----------------|
-| Devices | Factory, State | Add lights, thermostats and locks, and change their state |
-| Groups | Composite | Create a group, add devices, switch the whole group on or off |
-| Scenes | Facade | Run leaveHome, arriveHome, nightMode or movieMode |
+| Devices | Factory, State | Add lights, thermostats and locks, and change their state. States refresh every 2 seconds |
+| Groups | Composite | Create a group, add devices or other groups, switch, lock or unlock everything inside |
+| Scenes | Facade | Run leaveHome, arriveHome, nightMode or movieMode as a user, and undo the whole scene |
 | History | Command | See the commands saved to the database (needs `.env`) |
-| Users | Factory, Command | Add ADMIN and GUEST users, run a command as a user, undo it |
-| Decorators | Decorator | Add energy monitoring or brightness control to a device |
-| Sensors | Observer | Add motion sensors, subscribe lights or locks, simulate motion |
+| Users | Factory, Command | Add ADMIN and GUEST users, run a command as a user, undo and redo |
+| Decorators | Decorator | Add energy monitoring, brightness control or voice control to a device, and type voice phrases |
+| Sensors | Observer | Add motion sensors, subscribe lights, locks or the automation engine, simulate motion |
 | Automation | Strategy | Pick an automation rule and run it |
 
 ---
@@ -102,7 +104,7 @@ All endpoints are served by the backend on `http://localhost:8080`.
 | Method | Endpoint | Body |
 |--------|----------|------|
 | GET | `/api/devices` | (none) |
-| POST | `/api/devices` | `{"type":"LIGHT\|THERMOSTAT\|LOCK","id":"...","name":"..."}` |
+| POST | `/api/devices` | `{"type":"LIGHT\|THERMOSTAT\|LOCK","id":"...","name":"..."}`. A used id is refused |
 | GET | `/api/devices/{id}` | (none) |
 | PUT | `/api/devices/{id}/{action}` | (none). Actions: `turnOn`, `turnOff` (lights); `lock`, `unlock`, `triggerAlarm`, `clearAlarm` (locks); `heat`, `cool`, `idle` (thermostats) |
 
@@ -118,14 +120,15 @@ All endpoints are served by the backend on `http://localhost:8080`.
 |--------|----------|------|
 | POST | `/api/commands/execute` | `{"userId":"...","deviceId":"...","action":"turnOn\|turnOff\|lock\|unlock"}` |
 | POST | `/api/commands/undo` | `{"userId":"..."}` |
+| POST | `/api/commands/redo` | `{"userId":"..."}`. Running a new command clears redo |
 | GET | `/api/commands/db-history?userId=...&limit=50` | (none). Saved history from the database; both parameters are optional |
 
 ### Sensors (Observer)
 | Method | Endpoint | Body |
 |--------|----------|------|
 | GET | `/api/sensors` | (none) |
-| POST | `/api/sensors` | `{"id":"...","location":"..."}` |
-| POST | `/api/sensors/{id}/subscribe` | `{"type":"LIGHT\|SECURITY","deviceId":"..."}` |
+| POST | `/api/sensors` | `{"id":"...","location":"..."}`. A used id is refused |
+| POST | `/api/sensors/{id}/subscribe` | `{"type":"LIGHT\|SECURITY","deviceId":"..."}`, or `{"type":"AUTOMATION"}` so motion runs the active rule |
 | POST | `/api/sensors/{id}/trigger` | (none) |
 
 ### Groups (Composite)
@@ -134,15 +137,17 @@ All endpoints are served by the backend on `http://localhost:8080`.
 | GET | `/api/groups` | (none) |
 | POST | `/api/groups` | `{"id":"...","name":"..."}` |
 | GET | `/api/groups/{id}` | (none) |
-| POST | `/api/groups/{id}/add` | `{"deviceId":"..."}` |
+| POST | `/api/groups/{id}/add` | `{"deviceId":"..."}` or `{"groupId":"..."}`. A group cannot go inside itself, and a child cannot be added twice |
 | PUT | `/api/groups/{id}/turnOn` | (none) |
 | PUT | `/api/groups/{id}/turnOff` | (none) |
+| PUT | `/api/groups/{id}/lock` | (none) |
+| PUT | `/api/groups/{id}/unlock` | (none) |
 
 ### Scenes (Facade)
 | Method | Endpoint | Body |
 |--------|----------|------|
 | GET | `/api/scenes` | (none) |
-| POST | `/api/scenes/{scene}` | (none). Scenes: `leaveHome`, `arriveHome`, `nightMode`, `movieMode` |
+| POST | `/api/scenes/{scene}` | `{"userId":"..."}` (ADMIN only). Scenes: `leaveHome`, `arriveHome`, `nightMode`, `movieMode`. Undo with `/api/commands/undo` |
 
 ### Automation (Strategy)
 | Method | Endpoint | Body |
@@ -160,7 +165,10 @@ All endpoints are served by the backend on `http://localhost:8080`.
 | DELETE | `/api/decorators/energy/{deviceId}` | (none). Resets the energy counter |
 | POST | `/api/decorators/brightness/{deviceId}` | (none). Adds brightness control (lights only) |
 | GET | `/api/decorators/brightness/{deviceId}` | (none) |
-| PUT | `/api/decorators/brightness/{deviceId}` | `{"level":40}` (0 to 100; 0 turns the light off) |
+| PUT | `/api/decorators/brightness/{deviceId}` | `{"level":40}` (0 to 100; 0 turns the light off and keeps the last level) |
+| POST | `/api/decorators/voice/{deviceId}` | (none). Adds voice control |
+| GET | `/api/decorators/voice/{deviceId}` | (none) |
+| POST | `/api/decorators/voice/{deviceId}/command` | `{"phrase":"turn on the light"}`. Understands turn on/off, lock, unlock, alarm, clear alarm, heat, cool, idle |
 
 ---
 
@@ -192,12 +200,13 @@ smartHomeHub/
 │   ├── factory/                        # DeviceFactory, UserFactory
 │   ├── state/                          # DeviceState, AbstractDeviceState and 8 state classes
 │   ├── observer/                       # DeviceObserver, MotionSensor, LightAutomationObserver, SecurityAutomationObserver
-│   ├── command/                        # Command, TurnOn/TurnOff/Lock/UnlockCommand, CommandInvoker
+│   ├── command/                        # Command, TurnOn/TurnOff/Lock/UnlockCommand, SceneCommand, CommandInvoker
 │   ├── composite/                      # DeviceComponent, DeviceGroup, DeviceLeaf
 │   ├── facade/                         # SmartHomeFacade
 │   ├── strategy/                       # AutomationRule, MotionLightRule, SecurityLockdownRule, EnergySavingRule, AutomationEngine
-│   ├── decorator/                      # DeviceDecorator, EnergyMonitorDecorator, BrightnessDecorator
+│   ├── decorator/                      # DeviceDecorator, EnergyMonitorDecorator, BrightnessDecorator, VoiceControlDecorator
 │   └── user/                           # User, UserRole
+├── src/test/java/edu/neu/csye6300/     # JUnit tests, one class per pattern
 └── frontend/                           # React + Vite dashboard
     ├── vite.config.js                  # Forwards /api requests to the backend
     └── src/

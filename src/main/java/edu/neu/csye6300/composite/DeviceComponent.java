@@ -5,4 +5,6 @@ public interface DeviceComponent {
     String getName();
     void turnOn();
     void turnOff();
+    void lock();
+    void unlock();
 }
