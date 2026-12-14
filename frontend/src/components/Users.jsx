@@ -37,7 +37,14 @@ export default function Users() {
   const undo = async () => {
     if (!cmd.userId) return
     const res = await api.undoCommand({ userId: cmd.userId })
-    setMsg(res.error ? { type: 'danger', text: res.error } : { type: 'info', text: `${res.user} requested undo of last command` })
+    setMsg(res.error ? { type: 'danger', text: res.error } : { type: 'info', text: `${res.user} undo: ${res.undone}` })
+    load()
+  }
+
+  const redo = async () => {
+    if (!cmd.userId) return
+    const res = await api.redoCommand({ userId: cmd.userId })
+    setMsg(res.error ? { type: 'danger', text: res.error } : { type: 'info', text: `${res.user} redo: ${res.redone}` })
     load()
   }
 
@@ -91,6 +98,7 @@ export default function Users() {
         <div className="col-auto d-flex gap-2">
           <button className="btn btn-sm btn-success" onClick={execute}>Execute</button>
           <button className="btn btn-sm btn-outline-secondary" onClick={undo}>Undo Last</button>
+          <button className="btn btn-sm btn-outline-secondary" onClick={redo}>Redo</button>
         </div>
       </div>
 

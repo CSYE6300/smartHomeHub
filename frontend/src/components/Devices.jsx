@@ -19,7 +19,12 @@ export default function Devices() {
 
   const load = () => api.getDevices().then(setDevices)
 
-  useEffect(() => { load() }, [])
+  // Poll every 2 seconds so changes made by sensors, scenes or other tabs show up live.
+  useEffect(() => {
+    load()
+    const timer = setInterval(load, 2000)
+    return () => clearInterval(timer)
+  }, [])
 
   const add = async () => {
     if (!form.id || !form.name) return
@@ -43,7 +48,7 @@ export default function Devices() {
 
   return (
     <div>
-      <h5 className="mb-3">Devices</h5>
+      <h5 className="mb-3">Devices <span className="badge bg-success-subtle text-success-emphasis small fw-normal">live</span></h5>
 
       <div className="row g-2 mb-3 align-items-end">
         <div className="col-auto">

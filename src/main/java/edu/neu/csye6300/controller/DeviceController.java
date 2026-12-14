@@ -32,6 +32,9 @@ public class DeviceController {
         if (type == null || id == null || name == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "type, id, name required"));
         }
+        if (hub.getDevice(id) != null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "device already exists: " + id));
+        }
         try {
             SmartDevice device = DeviceFactory.create(type, id, name);
             hub.addDevice(device);

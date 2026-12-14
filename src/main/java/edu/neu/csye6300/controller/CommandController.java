@@ -57,13 +57,26 @@ public class CommandController {
 
     @PostMapping("/undo")
     public ResponseEntity<?> undo(@RequestBody Map<String, String> body) {
+        User user = findUser(body);
+        if (user == null) return ResponseEntity.badRequest().body(Map.of("error", "valid userId required"));
+        if (!user.isAdmin()) return ResponseEntity.status(403).body(Map.of("error", user.getName() + " (GUEST) cannot undo"));
+
+        String undone = hub.getCommandInvoker().undoLast(user);
+        return ResponseEntity.ok(Map.of("user", user.getName(), "undone", undone == null ? "nothing to undo" : undone));
+    }
+
+    @PostMapping("/redo")
+    public ResponseEntity<?> redo(@RequestBody Map<String, String> body) {
+        User user = findUser(body);
+        if (user == null) return ResponseEntity.badRequest().body(Map.of("error", "valid userId required"));
+        if (!user.isAdmin()) return ResponseEntity.status(403).body(Map.of("error", user.getName() + " (GUEST) cannot redo"));
+
+        String redone = hub.getCommandInvoker().redoLast(user);
+        return ResponseEntity.ok(Map.of("user", user.getName(), "redone", redone == null ? "nothing to redo" : redone));
+    }
+
+    private User findUser(Map<String, String> body) {
         String userId = body.get("userId");
-        if (userId == null) return ResponseEntity.badRequest().body(Map.of("error", "userId required"));
-
-        User user = hub.getUser(userId);
-        if (user == null) return ResponseEntity.badRequest().body(Map.of("error", "user not found: " + userId));
-
-        hub.getCommandInvoker().undoLast(user);
-        return ResponseEntity.ok(Map.of("user", user.getName(), "undoRequested", true));
+        return userId == null ? null : hub.getUser(userId);
     }
 }

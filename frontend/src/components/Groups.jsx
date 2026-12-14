@@ -23,10 +23,11 @@ export default function Groups() {
     load()
   }
 
-  const addDevice = async (gid) => {
+  const addChild = async (gid) => {
     if (!pick[gid]) return
-    const res = await api.addToGroup(gid, pick[gid])
-    setMsg(res.error ? { type: 'danger', text: res.error } : { type: 'success', text: `${res.addedDevice} added to ${res.groupName}` })
+    const [kind, id] = pick[gid].split(':')
+    const res = await api.addToGroup(gid, kind === 'g' ? { groupId: id } : { deviceId: id })
+    setMsg(res.error ? { type: 'danger', text: res.error } : { type: 'success', text: `${res.added} added to ${res.groupName}` })
     load()
   }
 
@@ -64,19 +65,26 @@ export default function Groups() {
               <div className="card-body">
                 <h6 className="card-title">{g.name} <span className="text-muted small"><code>{g.id}</code></span></h6>
                 <ul className="small mb-2">
-                  {g.devices.map(d => <li key={d.id}>{d.name}</li>)}
+                  {g.devices.map(d => <li key={d.id}>{d.name}{d.type === 'GROUP' && <span className="badge bg-info-subtle text-info-emphasis ms-1">group</span>}</li>)}
                   {g.devices.length === 0 && <li className="text-muted">empty</li>}
                 </ul>
                 <div className="d-flex gap-2 mb-2">
                   <select className="form-select form-select-sm" value={pick[g.id] ?? ''} onChange={e => setPick({ ...pick, [g.id]: e.target.value })}>
-                    <option value="">Add device...</option>
-                    {devices.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    <option value="">Add device or group...</option>
+                    <optgroup label="Devices">
+                      {devices.map(d => <option key={d.id} value={`d:${d.id}`}>{d.name}</option>)}
+                    </optgroup>
+                    <optgroup label="Groups">
+                      {groups.filter(o => o.id !== g.id).map(o => <option key={o.id} value={`g:${o.id}`}>{o.name}</option>)}
+                    </optgroup>
                   </select>
-                  <button className="btn btn-sm btn-outline-primary" onClick={() => addDevice(g.id)}>Add</button>
+                  <button className="btn btn-sm btn-outline-primary" onClick={() => addChild(g.id)}>Add</button>
                 </div>
-                <div className="d-flex gap-2">
+                <div className="d-flex flex-wrap gap-2">
                   <button className="btn btn-sm btn-outline-success" onClick={() => groupAction(g.id, 'turnOn')}>All On</button>
                   <button className="btn btn-sm btn-outline-danger" onClick={() => groupAction(g.id, 'turnOff')}>All Off</button>
+                  <button className="btn btn-sm btn-outline-dark" onClick={() => groupAction(g.id, 'lock')}>Lock All</button>
+                  <button className="btn btn-sm btn-outline-warning" onClick={() => groupAction(g.id, 'unlock')}>Unlock All</button>
                 </div>
               </div>
             </div>

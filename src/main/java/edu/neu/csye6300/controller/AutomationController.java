@@ -14,7 +14,7 @@ import java.util.Map;
 public class AutomationController {
 
     private final SmartHomeHub hub = SmartHomeHub.getInstance();
-    private final AutomationEngine engine = new AutomationEngine();
+    private final AutomationEngine engine = hub.getAutomationEngine();
 
     @GetMapping("/rules")
     public List<Map<String, String>> listRules() {

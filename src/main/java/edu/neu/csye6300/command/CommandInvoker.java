@@ -11,6 +11,7 @@ import java.util.List;
 
 public class CommandInvoker {
     private final Deque<Command> history = new ArrayDeque<>();
+    private final Deque<Command> redoStack = new ArrayDeque<>();
 
     public void execute(Command command, User user) {
         if (!user.isAdmin()) {
@@ -20,6 +21,7 @@ public class CommandInvoker {
         System.out.println("[CommandInvoker] " + user.getName() + " executes: " + command.getDescription());
         command.execute();
         history.push(command);
+        redoStack.clear();
         persistCommand(user.getId(), command.getDescription());
     }
 
@@ -36,18 +38,37 @@ public class CommandInvoker {
         }
     }
 
-    public void undoLast(User user) {
+    public String undoLast(User user) {
         if (!user.isAdmin()) {
             System.out.println("[CommandInvoker] Access denied: " + user.getName() + " (GUEST) cannot undo");
-            return;
+            return null;
         }
         if (history.isEmpty()) {
             System.out.println("[CommandInvoker] Nothing to undo");
-            return;
+            return null;
         }
         Command last = history.pop();
         System.out.println("[CommandInvoker] " + user.getName() + " undoes: " + last.getDescription());
         last.undo();
+        redoStack.push(last);
+        return last.getDescription();
+    }
+
+    public String redoLast(User user) {
+        if (!user.isAdmin()) {
+            System.out.println("[CommandInvoker] Access denied: " + user.getName() + " (GUEST) cannot redo");
+            return null;
+        }
+        if (redoStack.isEmpty()) {
+            System.out.println("[CommandInvoker] Nothing to redo");
+            return null;
+        }
+        Command next = redoStack.pop();
+        System.out.println("[CommandInvoker] " + user.getName() + " redoes: " + next.getDescription());
+        next.execute();
+        history.push(next);
+        persistCommand(user.getId(), next.getDescription());
+        return next.getDescription();
     }
 
     public void printHistory() {

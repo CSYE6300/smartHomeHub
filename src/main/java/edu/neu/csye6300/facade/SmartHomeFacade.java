@@ -1,9 +1,9 @@
 package edu.neu.csye6300.facade;
 
+import edu.neu.csye6300.command.SceneCommand;
 import edu.neu.csye6300.hub.SmartHomeHub;
 import edu.neu.csye6300.device.SmartDevice;
-
-import java.util.Collection;
+import edu.neu.csye6300.user.User;
 
 public class SmartHomeFacade {
 
@@ -11,6 +11,20 @@ public class SmartHomeFacade {
 
     public SmartHomeFacade(SmartHomeHub hub) {
         this.hub = hub;
+    }
+
+    // Runs a scene as one command, so a single undo reverts the whole scene.
+    public boolean runScene(String scene, User user) {
+        Runnable action = switch (scene) {
+            case "leaveHome"  -> this::leaveHome;
+            case "arriveHome" -> this::arriveHome;
+            case "nightMode"  -> this::nightMode;
+            case "movieMode"  -> this::movieMode;
+            default           -> null;
+        };
+        if (action == null) return false;
+        hub.getCommandInvoker().execute(new SceneCommand(scene, action, hub.getAllDevices()), user);
+        return true;
     }
 
     public void leaveHome() {

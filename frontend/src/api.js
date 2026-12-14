@@ -19,6 +19,7 @@ export const api = {
   // Commands (Command pattern)
   executeCommand: (body) => post(`${base}/commands/execute`, body),
   undoCommand:    (body) => post(`${base}/commands/undo`, body),
+  redoCommand:    (body) => post(`${base}/commands/redo`, body),
 
   // Sensors (Observer)
   getSensors:      ()           => get(`${base}/sensors`),
@@ -29,12 +30,12 @@ export const api = {
   // Groups (Composite)
   getGroups:    ()        => get(`${base}/groups`),
   createGroup:  (body)    => post(`${base}/groups`, body),
-  addToGroup:   (gid, deviceId) => post(`${base}/groups/${gid}/add`, { deviceId }),
+  addToGroup:   (gid, body)     => post(`${base}/groups/${gid}/add`, body),
   groupAction:  (id, action)    => put(`${base}/groups/${id}/${action}`),
 
   // Scenes (Facade)
   getScenes:    ()      => get(`${base}/scenes`),
-  triggerScene: (scene) => post(`${base}/scenes/${scene}`, {}),
+  triggerScene: (scene, userId) => post(`${base}/scenes/${scene}`, { userId }),
 
   // Automation (Strategy)
   getRules:     () => get(`${base}/automation/rules`),
@@ -49,6 +50,8 @@ export const api = {
   wrapBrightness:  (deviceId)       => post(`${base}/decorators/brightness/${deviceId}`, {}),
   getBrightness:   (deviceId)       => get(`${base}/decorators/brightness/${deviceId}`),
   setBrightness:   (deviceId, level)=> put(`${base}/decorators/brightness/${deviceId}`, { level }),
+  wrapVoice:       (deviceId)       => post(`${base}/decorators/voice/${deviceId}`, {}),
+  voiceCommand:    (deviceId, phrase) => post(`${base}/decorators/voice/${deviceId}/command`, { phrase }),
 
   // History (Command persistence to DB)
   getDbHistory: (limit = 30) => get(`${base}/commands/db-history?limit=${limit}`),

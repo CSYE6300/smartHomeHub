@@ -29,6 +29,9 @@ public class ObserverController {
         if (id == null || location == null) {
             return ResponseEntity.badRequest().body(Map.of("error", "id and location required"));
         }
+        if (hub.getSensor(id) != null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "sensor already exists: " + id));
+        }
         MotionSensor sensor = new MotionSensor(id, location);
         hub.addSensor(sensor);
         return ResponseEntity.ok(Map.of("id", id, "location", location));
@@ -39,24 +42,30 @@ public class ObserverController {
         MotionSensor sensor = hub.getSensor(id);
         if (sensor == null) return ResponseEntity.notFound().build();
 
-        String type     = body.get("type");
+        String type = body.get("type") == null ? "" : body.get("type").toUpperCase();
+
+        if (type.equals("AUTOMATION")) {
+            sensor.addObserver(hub.getAutomationEngine());
+            return ResponseEntity.ok(Map.of("sensorId", id, "observer", "AUTOMATION"));
+        }
+
         String deviceId = body.get("deviceId");
-        SmartDevice device = hub.getDevice(deviceId);
+        SmartDevice device = deviceId == null ? null : hub.getDevice(deviceId);
         if (device == null) return ResponseEntity.badRequest().body(Map.of("error", "device not found: " + deviceId));
 
-        DeviceObserver observer = switch (type == null ? "" : type.toUpperCase()) {
+        DeviceObserver observer = switch (type) {
             case "LIGHT"    -> new LightAutomationObserver(device);
             case "SECURITY" -> new SecurityAutomationObserver(device);
             default         -> null;
         };
         if (observer == null) {
-            return ResponseEntity.badRequest().body(Map.of("error", "type must be LIGHT or SECURITY"));
+            return ResponseEntity.badRequest().body(Map.of("error", "type must be LIGHT, SECURITY or AUTOMATION"));
         }
 
         sensor.addObserver(observer);
         return ResponseEntity.ok(Map.of(
             "sensorId",   id,
-            "observer",   type.toUpperCase(),
+            "observer",   type,
             "deviceId",   deviceId,
             "deviceName", device.getName()
         ));

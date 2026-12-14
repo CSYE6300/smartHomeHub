@@ -2,6 +2,7 @@ package edu.neu.csye6300.controller;
 
 import edu.neu.csye6300.facade.SmartHomeFacade;
 import edu.neu.csye6300.hub.SmartHomeHub;
+import edu.neu.csye6300.user.User;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,20 +22,24 @@ public class SceneController {
         return AVAILABLE;
     }
 
+    // POST /api/scenes/{scene}  body: {"userId":"..."}
     @PostMapping("/{scene}")
-    public ResponseEntity<?> runScene(@PathVariable String scene) {
-        switch (scene) {
-            case "leaveHome"  -> facade.leaveHome();
-            case "arriveHome" -> facade.arriveHome();
-            case "nightMode"  -> facade.nightMode();
-            case "movieMode"  -> facade.movieMode();
-            default -> {
-                return ResponseEntity.badRequest().body(Map.of(
-                    "error", "unknown scene: " + scene,
-                    "available", AVAILABLE
-                ));
-            }
+    public ResponseEntity<?> runScene(@PathVariable String scene, @RequestBody(required = false) Map<String, String> body) {
+        if (!AVAILABLE.contains(scene)) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "error", "unknown scene: " + scene,
+                "available", AVAILABLE
+            ));
         }
-        return ResponseEntity.ok(Map.of("scene", scene, "triggered", true));
+        String userId = body == null ? null : body.get("userId");
+        User user = userId == null ? null : SmartHomeHub.getInstance().getUser(userId);
+        if (user == null) {
+            return ResponseEntity.badRequest().body(Map.of("error", "valid userId required"));
+        }
+        if (!user.isAdmin()) {
+            return ResponseEntity.status(403).body(Map.of("error", user.getName() + " (GUEST) cannot run scenes"));
+        }
+        facade.runScene(scene, user);
+        return ResponseEntity.ok(Map.of("scene", scene, "triggered", true, "undoable", true));
     }
 }

@@ -14,7 +14,7 @@ public class MotionSensor {
     }
 
     public void addObserver(DeviceObserver observer) {
-        observers.add(observer);
+        if (!observers.contains(observer)) observers.add(observer);
     }
 
     public void removeObserver(DeviceObserver observer) {
