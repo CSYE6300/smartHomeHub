@@ -55,7 +55,9 @@ The database tables are created automatically on startup; no manual SQL is requi
    mvn spring-boot:run
    ```
 
-   The API runs on `http://localhost:8080`.
+   Wait for `Started SmartHomeApplication`. The API runs on `http://localhost:8080`.
+
+   With `.env`, the lines `[DB] Connected to Supabase PostgreSQL` and `[DB] Schema ready` appear above it, which means the database is working. Without `.env`, a `[DB] Connection failed` line appears instead, which is fine.
 
 2. Start the dashboard in a second terminal:
 
@@ -65,7 +67,7 @@ The database tables are created automatically on startup; no manual SQL is requi
    npm run dev
    ```
 
-   Open `http://localhost:5173`. The dashboard forwards every `/api` request to the backend on port 8080, so start the backend first.
+   Open `http://localhost:5173`. The dashboard forwards every `/api` request to the backend on port 8080, so start the backend first. Use `localhost`, not `127.0.0.1`: the backend accepts dashboard requests only from `http://localhost:5173`.
 
 ---
 
@@ -74,6 +76,8 @@ The database tables are created automatically on startup; no manual SQL is requi
 ```bash
 mvn test
 ```
+
+The end of the output should show `Tests run: 46, Failures: 0, Errors: 0, Skipped: 0` and `BUILD SUCCESS`. `[DB] Connection failed` lines are expected, because the tests never use the database.
 
 There is one JUnit test class per pattern (`SingletonTest`, `FactoryTest`, `StateTest`, `ObserverTest`, `CommandTest`, `CompositeTest`, `FacadeTest`, `StrategyTest`, `DecoratorTest`), a `ControllerTest` for input checks, and `SmartHomeApplicationTest`, which starts the whole Spring context so startup errors fail the build. Tests run from `target/`, so they never read `.env` and never write to the database.
 
@@ -93,6 +97,109 @@ GitHub Actions runs `mvn compile` and `mvn test` on every push to `main` and on 
 | Decorators | Decorator | Add energy monitoring, brightness control or voice control to a device, and type voice phrases |
 | Sensors | Observer | Add motion sensors, subscribe lights, locks or the automation engine, simulate motion |
 | Automation | Strategy | Pick an automation rule and run it |
+
+---
+
+## Manual Testing
+
+Follow these steps in order to check every feature through the dashboard. Start the backend and the dashboard as in [Build and Run](#build-and-run), then open `http://localhost:5173`. Everything is kept in memory, so don't restart the backend partway through.
+
+### 1. Devices
+
+Add these five devices. Each add shows a green `Factory created …` message.
+
+| Type | ID | Name |
+|------|----|------|
+| LIGHT | L1 | Living Room Light |
+| LIGHT | L2 | Kitchen Light |
+| LOCK | D1 | Front Door |
+| LOCK | D2 | Back Door |
+| THERMOSTAT | T1 | Thermostat |
+
+- Add `LIGHT` `L1` again → red `device already exists: L1`.
+- Living Room Light **turnOn** → `OFF → ON`. Click it again → yellow `not allowed in state ON`.
+- Thermostat **heat** → `IDLE → HEATING`. **cool** → yellow `not allowed`. **idle** → back to `IDLE`.
+
+### 2. Users
+
+- Add `Alice` as `ADMIN` and `Bob` as `GUEST`.
+- Pick Alice, Front Door and `unlock`, then **Execute** → `LOCKED → UNLOCKED`.
+- **Undo Last** → `Alice undo: Unlock(Front Door)`. **Redo** → `Alice redo: Unlock(Front Door)`.
+- Pick Bob and action `lock`, then **Execute** → yellow `had no effect … Guests are denied`.
+- **Undo Last** as Bob → red `Bob (GUEST) cannot undo`.
+
+### 3. Groups
+
+- Create a group with ID `doors` and name `Doors`. Add Front Door and Back Door.
+- Create `house` named `House`. Add Living Room Light, Kitchen Light, and Doors (from the Groups part of the dropdown). Doors gets a `group` badge.
+- On House:
+  - **Lock All** → `Front Door: UNLOCKED → LOCKED`
+  - **Unlock All** → both doors `UNLOCKED`
+  - **All Off**, then **All On** → both lights `ON`
+- Two errors on purpose:
+  - In the Doors card, add House → red `cannot put a group inside itself`.
+  - In the House card, add Front Door → red `Front Door is already in House`.
+
+### 4. Scenes
+
+- Click **Run** on Leave Home with no user picked → yellow `Pick a user first.`
+- Pick Bob and run it → red `Bob (GUEST) cannot run scenes`.
+- Pick Alice and run **Leave Home** → both lights `OFF`, both doors `LOCKED`.
+- **Undo Last** → all four devices go back in one step.
+- **Movie Mode** → lights `OFF`, Thermostat `IDLE → COOLING`. **Night Mode** → doors `LOCKED`, Thermostat → `IDLE`.
+
+### 5. Decorators
+
+- On Living Room Light, click **Wrap** under Energy Monitor first, then **Wrap** under Brightness.
+- Drag the slider to 50 → the light turns `ON`. Wait about 10 seconds, then drag it to 0 → `OFF`, and energy shows about `0.000167 kWh` (60 W for 10 seconds). **Reset** → back to 0.
+- On Front Door, click **Wrap** under Voice Control:
+  - Type `unlock the door` and click **Say** → `LOCKED → UNLOCKED`.
+  - Type `lock the door` and click **Say** → back to `LOCKED`.
+
+### 6. Sensors
+
+- Add `S1` at `Hallway`. Adding `S1` again → red `sensor already exists: S1`.
+- Subscribe twice:
+  - `S1` + `LIGHT` + Kitchen Light
+  - `S1` + `SECURITY` + Back Door
+- **Simulate Motion** on Hallway → `Kitchen Light: OFF → ON, Back Door: LOCKED → ALARM`.
+- Add `S2` at `Garage` and subscribe it with `AUTOMATION` → `Automation engine now watches S2`.
+- In the Automation tab, click **energySaving**. Back in Sensors, **Simulate Motion** on Garage → `Kitchen Light: ON → OFF`.
+
+### 7. Automation
+
+Click a rule to make it active, then **Run Active Rule**:
+
+- `motionLight` → both lights `ON`
+- `energySaving` → both lights `OFF`
+- `securityLockdown` → `Front Door: LOCKED → ALARM`
+
+### 8. Devices again (live updates)
+
+- Both doors show `ALARM`. Click **clearAlarm** on each → `LOCKED`.
+- Optional: open the dashboard in a second browser tab and simulate motion there. The first tab's Devices cards change within 2 seconds without reloading.
+
+### 9. History
+
+Click **Refresh**:
+
+- Without `.env` → red `DB not connected`. That's expected.
+- With `.env` → the commands run in the Users and Scenes tabs, newest first. They are still listed after a backend restart.
+
+When you're done, press Ctrl+C in both terminals.
+
+### How to tell if something is wrong
+
+- **Dashboard:** a red message the steps don't mention, a blank tab, or `undefined` in a message.
+- **Backend terminal:** a Java error, meaning lines with `ERROR` or a list of lines starting with `at edu.neu…`. These lines are normal: `[State] Cannot …` (refused actions), `[DB] Connection failed` without a database, and `WARNING: A restricted method …` on newer Java versions.
+- **Browser developer console:** these are normal: 404s for `/api/decorators/...` (the Decorators tab checks every device for each decorator), 400 and 403 from the error steps above, and a 500 for `/api/commands/db-history` when there is no database.
+- **Clicks change nothing:** check that the address bar says `http://localhost:5173`. The backend accepts dashboard requests only from that address. From `127.0.0.1`, or from port 5174 (which Vite picks when 5173 is busy), every change fails with `Invalid CORS request`. Stop the other dev server and run `npm run dev` again.
+- **`[DB] Connection failed: The connection attempt failed.` with `.env` filled in:** your network can't reach the database's direct host, which uses IPv6. In the Supabase dashboard, click **Connect** and choose **Session pooler**. Put its host in `DB_URL` and its user (`postgres.<project-ref>`) in `DB_USER`.
+
+### Known issues
+
+- Voice control: a phrase that mentions "alarm" raises the alarm unless it says "clear alarm" or "stop alarm", so "turn off the alarm" raises it.
+- Wrap Energy Monitor before Brightness or Voice Control. If it is added after them, it doesn't count the changes they make.
 
 ---
 
